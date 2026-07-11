@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>邀请函</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a0a0a;
+    --ink-2:#151515;
+    --champagne:#f5f5f2;
+    --gold:#ffffff;
+    --gold-soft:#d4d4d0;
+    --mauve:#8a8a86;
+    --line: rgba(245,245,242,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,255,255,0.06), transparent 45%),
+      radial-gradient(circle at 85% 90%, rgba(255,255,255,0.05), transparent 45%),
+      var(--ink);
+    color:var(--champagne);
+    font-family:'Noto Sans SC','Cormorant Garamond',serif;
+    overflow-x:hidden;
+  }
+
+  canvas#particles{
+    position:fixed; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:0; opacity:0.5;
+  }
+
+  /* ---------------- ENVELOPE ---------------- */
+  #envelopeScreen{
+    position:fixed; inset:0; z-index:50;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--ink);
+    transition:opacity .7s ease, visibility .7s ease;
+  }
+  #envelopeScreen.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+
+  .envelope{
+    position:relative;
+    width:280px; height:190px;
+    cursor:pointer;
+    perspective:1000px;
+  }
+  .env-body{
+    position:absolute; inset:0;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+  }
+  .env-body::before{
+    content:'';
+    position:absolute; left:0; right:0; bottom:0; top:0;
+    background:
+      linear-gradient(135deg, transparent 49.6%, var(--line) 49.6%, var(--line) 50.4%, transparent 50.4%),
+      linear-gradient(-135deg, transparent 49.6%, var(--line) 49.6%, var(--line) 50.4%, transparent 50.4%);
+  }
+  .env-flap{
+    position:absolute; top:0; left:0; right:0; height:95px;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-bottom:none;
+    clip-path:polygon(0 0, 100% 0, 50% 100%);
+    transform-origin:top center;
+    transition:transform .7s cubic-bezier(.6,0,.3,1);
+    z-index:3;
+  }
+  .envelope.open .env-flap{
+    transform:rotateX(180deg);
+    z-index:1;
+  }
+  .env-seal{
+    position:absolute;
+    top:60px; left:50%;
+    transform:translate(-50%,0);
+    width:46px; height:46px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--gold-soft), var(--gold) 55%, #8a8a86 100%);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Noto Serif SC', serif;
+    font-size:10px; letter-spacing:0.1em;
+    color:var(--ink);
+    z-index:4;
+    box-shadow:0 6px 16px rgba(255,255,255,0.15);
+    transition:transform .5s ease, opacity .4s ease;
+  }
+  .envelope.open .env-seal{
+    transform:translate(-50%,0) scale(0.5) rotate(25deg);
+    opacity:0;
+  }
+  .env-caption{
+    position:absolute;
+    bottom:-38px; left:0; right:0;
+    text-align:center;
+    font-size:12px;
+    letter-spacing:0.15em;
+    color:var(--mauve);
+    animation:pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:0.55; }
+    50%{ opacity:1; }
+  }
+
+  /* ---------------- STAGE ---------------- */
+  .stage{
+    position:relative; z-index:1;
+    width:100%;
+    max-width:640px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:26px;
+    padding:56px 16px 70px;
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .8s ease .1s, transform .8s ease .1s;
+  }
+  .stage.show{ opacity:1; transform:translateY(0); }
+
+  .eyebrow{
+    letter-spacing:0.35em;
+    font-size:11px;
+    color:var(--gold-soft);
+    text-transform:uppercase;
+    opacity:0.85;
+  }
+
+  /* ---------------- COUNTDOWN ---------------- */
+  .countdown-box{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+  .countdown-set{
+    display:flex; align-items:center; gap:8px;
+    font-size:11px; opacity:0.5; letter-spacing:0.05em;
+  }
+  .countdown-set input{
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:6px;
+    color:var(--champagne);
+    font-family:'Noto Sans SC', sans-serif;
+    font-size:12px;
+    padding:5px 8px;
+  }
+  .countdown{
+    display:flex;
+    gap:22px;
+  }
+  .countdown .unit{
+    display:flex; flex-direction:column; align-items:center;
+    min-width:52px;
+  }
+  .countdown .num{
+    font-family:'Cormorant Garamond', serif;
+    font-size:34px;
+    font-weight:600;
+    line-height:1;
+  }
+  .countdown .lbl{
+    font-size:9.5px;
+    letter-spacing:0.2em;
+    opacity:0.45;
+    margin-top:6px;
+    text-transform:uppercase;
+  }
+
+  /* ---------------- TICKET ---------------- */
+  .ticket{
+    position:relative;
+    width:100%;
+    display:flex;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+    overflow:visible;
+  }
+  .ticket-main{ flex:1; padding:38px 34px 30px; position:relative; }
+  .ticket-stub{
+    width:120px; flex-shrink:0; padding:30px 14px;
+    display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    text-align:center; border-left:1.5px dashed var(--line); position:relative;
+  }
+  .ticket::before,.ticket::after{
+    content:''; position:absolute; width:22px;height:22px;
+    background:#050505; border-radius:50%; right:118px;
+    box-shadow: 0 0 0 1px var(--line) inset;
+  }
+  .ticket::before{ top:-11px; }
+  .ticket::after{ bottom:-11px; }
+
+  .title-row{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .no{ font-family:'Cormorant Garamond', serif; font-size:12px; letter-spacing:0.15em; color:var(--gold-soft); opacity:0.7; }
+  h1{ font-family:'Noto Serif SC', serif; font-weight:700; font-size:30px; margin:2px 0 4px; letter-spacing:0.02em; line-height:1.3; outline:none; }
+  h1 span:focus{ border-bottom:1px solid var(--gold); }
+  .subtitle{ font-size:13px; color:var(--champagne); opacity:0.55; margin-bottom:26px; font-weight:300; }
+
+  .field-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px 24px; margin-bottom:24px; }
+  .field{ border-bottom:1px solid var(--line); padding-bottom:8px; }
+  .field label{ display:block; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:var(--gold-soft); opacity:0.75; margin-bottom:6px; }
+  .field .val{ font-family:'Noto Serif SC', serif; font-size:16px; outline:none; min-height:20px; }
+  .field .val:focus{ color:var(--gold-soft); }
+  .field .val:empty:before{ content:attr(data-ph); opacity:0.35; }
+  .field.full{ grid-column:1 / -1; }
+
+  .note{
+    font-size:13.5px; line-height:1.75; font-weight:300; color:var(--champagne); opacity:0.85;
+    outline:none; border-top:1px solid var(--line); padding-top:16px; min-height:44px;
+  }
+  .note:empty:before{ content:attr(data-ph); opacity:0.4; }
+  .note:focus{ opacity:1; }
+  .hint{ font-size:10.5px; opacity:0.35; margin-top:14px; letter-spacing:0.03em; }
+
+  .stub-label{ writing-mode:vertical-rl; font-family:'Noto Serif SC', serif; font-size:14px; letter-spacing:0.25em; color:var(--gold-soft); opacity:0.85; }
+  .barcode{
+    width:100%; height:44px;
+    background:repeating-linear-gradient(90deg, var(--champagne) 0px, var(--champagne) 1.5px, transparent 1.5px, transparent 3.5px, var(--champagne) 3.5px, var(--champagne) 4px, transparent 4px, transparent 7px);
+    opacity:0.55; margin:14px 0;
+  }
+  .stub-no{ font-size:10px; letter-spacing:0.1em; opacity:0.5; }
+
+  /* ---------------- ITINERARY ---------------- */
+  .itinerary{
+    width:100%;
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:30px 30px 24px;
+  }
+  .itin-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom:20px;
+  }
+  .itin-head h2{
+    font-family:'Noto Serif SC', serif;
+    font-size:16px; font-weight:600; margin:0;
+    letter-spacing:0.05em;
+  }
+  .add-stop{
+    font-size:11px; letter-spacing:0.05em;
+    background:transparent; border:1px solid var(--line); color:var(--gold-soft);
+    border-radius:999px; padding:6px 14px; cursor:pointer; transition:all .2s ease;
+  }
+  .add-stop:hover{ border-color:var(--gold); background:rgba(255,255,255,0.06); }
+
+  .timeline{ position:relative; }
+  .timeline::before{
+    content:''; position:absolute; left:5px; top:6px; bottom:6px; width:1px;
+    background:var(--line);
+  }
+  .stop{
+    position:relative;
+    padding-left:26px;
+    margin-bottom:22px;
+    display:flex;
+    gap:16px;
+    align-items:flex-start;
+  }
+  .stop:last-child{ margin-bottom:0; }
+  .stop::before{
+    content:''; position:absolute; left:0; top:5px;
+    width:11px; height:11px; border-radius:50%;
+    background:var(--ink); border:1.5px solid var(--gold-soft);
+  }
+  .stop-time{
+    font-family:'Cormorant Garamond', serif;
+    font-size:15px; font-weight:600; color:var(--gold-soft);
+    min-width:58px; outline:none;
+  }
+  .stop-time:empty:before{ content:attr(data-ph); opacity:0.35; }
+  .stop-desc{
+    flex:1; font-size:13.5px; font-weight:300; outline:none; padding-top:1px;
+  }
+  .stop-desc:empty:before{ content:attr(data-ph); opacity:0.35; }
+  .stop-remove{
+    background:none; border:none; color:var(--mauve); cursor:pointer;
+    font-size:14px; opacity:0.4; transition:opacity .2s ease; padding:0 2px;
+  }
+  .stop-remove:hover{ opacity:1; }
+
+  /* ---------------- RSVP / SEAL ---------------- */
+  .rsvp{ display:flex; gap:14px; align-items:center; justify-content:center; margin-top:4px; }
+  .rsvp-btn{
+    font-family:'Noto Sans SC', sans-serif; font-size:13px; padding:11px 22px; border-radius:999px;
+    cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--champagne);
+    transition:all .25s ease; position:relative;
+  }
+  .rsvp-btn.yes{ background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:500; }
+  .rsvp-btn.yes:hover{ background:var(--gold-soft); transform:translateY(-1px); }
+  .rsvp-wrap{ position:relative; width:110px; height:44px; }
+  .rsvp-wrap .rsvp-btn.no{ position:absolute; left:0; top:0; opacity:0.7; }
+
+  .status{ font-size:12px; letter-spacing:0.05em; color:var(--gold-soft); opacity:0; transition:opacity .4s ease; height:16px; }
+  .status.show{ opacity:0.9; }
+
+  .seal-row{ display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .seal{
+    width:64px;height:64px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--gold-soft), var(--gold) 55%, #8a8a86 100%);
+    display:flex;align-items:center;justify-content:center; cursor:pointer;
+    box-shadow:0 8px 20px rgba(255,255,255,0.18);
+    transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+    font-family:'Noto Serif SC', serif; font-size:11px; color:var(--ink); letter-spacing:0.1em;
+    text-align:center; user-select:none;
+  }
+  .seal:hover{ transform:scale(1.06) rotate(-4deg); }
+  .seal.sealed{ transform:scale(1) rotate(0deg); animation:stamp .5s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes stamp{
+    0%{ transform:scale(1.5) rotate(-18deg); opacity:0.4;}
+    60%{ transform:scale(0.92) rotate(4deg); opacity:1;}
+    100%{ transform:scale(1) rotate(0deg);}
+  }
+  .seal-caption{ font-size:11px; opacity:0.5; letter-spacing:0.05em; }
+
+  .share-box{
+    width:100%; max-width:620px; display:none; flex-direction:column;
+    gap:10px; align-items:center; animation:rise .5s ease;
+  }
+  .share-box.show{ display:flex; }
+  @keyframes rise{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:translateY(0);} }
+  .copy-btn{
+    font-family:'Noto Sans SC', sans-serif; font-size:12.5px; padding:10px 20px; border-radius:999px;
+    border:1px solid var(--line); background:transparent; color:var(--gold-soft); cursor:pointer;
+    transition:all .2s ease;
+  }
+  .copy-btn:hover{ border-color:var(--gold); color:var(--gold-soft); background:rgba(255,255,255,0.06); }
+
+  @media (max-width:520px){
+    .ticket{ flex-direction:column; }
+    .ticket-stub{ border-left:none; border-top:1.5px dashed var(--line); flex-direction:row; width:100%; }
+    .ticket::before,.ticket::after{ display:none; }
+    .stub-label{ writing-mode:horizontal-tb; }
+    .field-grid{ grid-template-columns:1fr; }
+    .countdown{ gap:14px; }
+    .countdown .num{ font-size:26px; }
+    .countdown .unit{ min-width:40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div id="envelopeScreen">
+  <div>
+    <div class="envelope" id="envelope">
+      <div class="env-body"></div>
+      <div class="env-flap"></div>
+      <div class="env-seal">开</div>
+    </div>
+    <div class="env-caption">轻触信封,拆开这份邀请</div>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="eyebrow">A Private Invitation</div>
+
+  <div class="countdown-box">
+    <div class="countdown" id="countdown">
+      <div class="unit"><div class="num" id="cdDays">--</div><div class="lbl">天</div></div>
+      <div class="unit"><div class="num" id="cdHours">--</div><div class="lbl">时</div></div>
+      <div class="unit"><div class="num" id="cdMin">--</div><div class="lbl">分</div></div>
+      <div class="unit"><div class="num" id="cdSec">--</div><div class="lbl">秒</div></div>
+    </div>
+    <div class="countdown-set">
+      <span>设定约会时刻</span>
+      <input type="datetime-local" id="targetDateTime">
+    </div>
+  </div>
+
+  <div class="ticket" id="ticket">
+    <div class="ticket-main">
+      <div class="title-row">
+        <span class="no">NO. 001</span>
+        <span class="no" id="dateStamp">2026</span>
+      </div>
+      <h1><span contenteditable="true" data-ph="给某个人的" id="fTitle">给你的一封邀请</span></h1>
+      <div class="subtitle">点击文字即可编辑内容 · 填好后按下印章</div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label>邀请人</label>
+          <div class="val" contenteditable="true" data-ph="填写你的名字" id="fFrom"></div>
+        </div>
+        <div class="field">
+          <label>致</label>
+          <div class="val" contenteditable="true" data-ph="填写对方的名字" id="fTo"></div>
+        </div>
+        <div class="field">
+          <label>时间</label>
+          <div class="val" contenteditable="true" data-ph="例如 7月18日 19:00" id="fTime"></div>
+        </div>
+        <div class="field">
+          <label>地点</label>
+          <div class="val" contenteditable="true" data-ph="例如 三里屯 · 某间小餐厅" id="fPlace"></div>
+        </div>
+        <div class="field full">
+          <label>约定</label>
+          <div class="val" contenteditable="true" data-ph="例如 一起吃晚饭，然后散步" id="fActivity"></div>
+        </div>
+      </div>
+
+      <div class="note" contenteditable="true" data-ph="写一句只属于你们的话……" id="fNote"></div>
+      <div class="hint">这封邀请只发给一个人</div>
+    </div>
+
+    <div class="ticket-stub">
+      <span class="stub-label">RSVP</span>
+      <div class="barcode"></div>
+      <span class="stub-no">SEAT · 01</span>
+    </div>
+  </div>
+
+  <div class="itinerary">
+    <div class="itin-head">
+      <h2>当天的安排</h2>
+      <button class="add-stop" id="addStop">+ 添加一站</button>
+    </div>
+    <div class="timeline" id="timeline">
+      <div class="stop">
+        <div class="stop-time" contenteditable="true" data-ph="18:30">18:30</div>
+        <div class="stop-desc" contenteditable="true" data-ph="见面地点">在三里屯太古里北门碰面</div>
+        <button class="stop-remove" title="删除">✕</button>
+      </div>
+      <div class="stop">
+        <div class="stop-time" contenteditable="true" data-ph="19:00">19:00</div>
+        <div class="stop-desc" contenteditable="true" data-ph="活动">一起吃晚饭</div>
+        <button class="stop-remove" title="删除">✕</button>
+      </div>
+      <div class="stop">
+        <div class="stop-time" contenteditable="true" data-ph="21:00">21:00</div>
+        <div class="stop-desc" contenteditable="true" data-ph="活动">沿着工体或朝阳公园散步</div>
+        <button class="stop-remove" title="删除">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rsvp">
+    <button class="rsvp-btn yes" id="yesBtn">会赴约</button>
+    <div class="rsvp-wrap">
+      <button class="rsvp-btn no" id="noBtn">再想想</button>
+    </div>
+  </div>
+  <div class="status" id="statusMsg"></div>
+
+  <div class="seal-row">
+    <div class="seal" id="sealBtn">封<br>印</div>
+    <div class="seal-caption">按下印章，完成这封邀请</div>
+  </div>
+
+  <div class="share-box" id="shareBox">
+    <button class="copy-btn" id="copyBtn">复制邀请文字</button>
+  </div>
+</div>
+
+<script>
+  document.getElementById('dateStamp').textContent = new Date().getFullYear();
+
+  const envelope = document.getElementById('envelope');
+  const envelopeScreen = document.getElementById('envelopeScreen');
+  const stage = document.getElementById('stage');
+  envelope.addEventListener('click', () => {
+    if(envelope.classList.contains('open')) return;
+    envelope.classList.add('open');
+    setTimeout(() => {
+      envelopeScreen.classList.add('hidden');
+      stage.classList.add('show');
+    }, 550);
+  });
+
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  function initParticles(){
+    particles = [];
+    const count = Math.min(60, Math.floor(window.innerWidth/22));
+    for(let i=0;i<count;i++){
+      particles.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        r: Math.random()*1.4+0.3,
+        vy: Math.random()*0.15+0.03,
+        o: Math.random()*0.4+0.08
+      });
+    }
+  }
+  initParticles();
+  window.addEventListener('resize', initParticles);
+  function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#f5f5f2';
+    particles.forEach(p=>{
+      ctx.globalAlpha = p.o;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+      p.y -= p.vy;
+      if(p.y < -5){ p.y = canvas.height+5; p.x = Math.random()*canvas.width; }
+    });
+    ctx.globalAlpha = 1;
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      requestAnimationFrame(animate);
+    }
+  }
+  animate();
+
+  const targetInput = document.getElementById('targetDateTime');
+  const d = new Date();
+  d.setDate(d.getDate()+7);
+  d.setHours(19,0,0,0);
+  targetInput.value = d.toISOString().slice(0,16);
+
+  function updateCountdown(){
+    const target = new Date(targetInput.value);
+    const now = new Date();
+    let diff = target - now;
+    if(isNaN(diff) || diff < 0) diff = 0;
+    const days = Math.floor(diff/(1000*60*60*24));
+    const hours = Math.floor((diff/(1000*60*60))%24);
+    const mins = Math.floor((diff/(1000*60))%60);
+    const secs = Math.floor((diff/1000)%60);
+    document.getElementById('cdDays').textContent = String(days).padStart(2,'0');
+    document.getElementById('cdHours').textContent = String(hours).padStart(2,'0');
+    document.getElementById('cdMin').textContent = String(mins).padStart(2,'0');
+    document.getElementById('cdSec').textContent = String(secs).padStart(2,'0');
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+  targetInput.addEventListener('input', updateCountdown);
+
+  const timeline = document.getElementById('timeline');
+  document.getElementById('addStop').addEventListener('click', () => {
+    const stop = document.createElement('div');
+    stop.className = 'stop';
+    stop.innerHTML = `
+      <div class="stop-time" contenteditable="true" data-ph="时间"></div>
+      <div class="stop-desc" contenteditable="true" data-ph="这一站做什么"></div>
+      <button class="stop-remove" title="删除">✕</button>
+    `;
+    timeline.appendChild(stop);
+    stop.querySelector('.stop-time').focus();
+  });
+  timeline.addEventListener('click', (e) => {
+    if(e.target.classList.contains('stop-remove')){
+      e.target.closest('.stop').remove();
+    }
+  });
+
+  const noBtn = document.getElementById('noBtn');
+  const wrap = noBtn.parentElement;
+  let dodges = 0;
+  noBtn.addEventListener('mouseenter', () => {
+    if(dodges >= 3) return;
+    dodges++;
+    const maxX = wrap.offsetWidth - noBtn.offsetWidth;
+    const x = Math.random() * maxX;
+    noBtn.style.position = 'absolute';
+    noBtn.style.left = x + 'px';
+    noBtn.style.top = '0px';
+  });
+
+  const statusMsg = document.getElementById('statusMsg');
+  document.getElementById('yesBtn').addEventListener('click', () => {
+    statusMsg.textContent = '已回复：会赴约 ✦';
+    statusMsg.classList.add('show');
+  });
+  noBtn.addEventListener('click', () => {
+    statusMsg.textContent = '看来还是会来的吧？';
+    statusMsg.classList.add('show');
+  });
+
+  const sealBtn = document.getElementById('sealBtn');
+  const shareBox = document.getElementById('shareBox');
+  sealBtn.addEventListener('click', () => {
+    sealBtn.classList.add('sealed');
+    sealBtn.textContent = '已封印';
+    shareBox.classList.add('show');
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const from = document.getElementById('fFrom').textContent.trim() || '（未填写）';
+    const to = document.getElementById('fTo').textContent.trim() || '（未填写）';
+    const time = document.getElementById('fTime').textContent.trim() || '（未填写）';
+    const place = document.getElementById('fPlace').textContent.trim() || '（未填写）';
+    const activity = document.getElementById('fActivity').textContent.trim() || '（未填写）';
+    const note = document.getElementById('fNote').textContent.trim();
+    const title = document.getElementById('fTitle').textContent.trim();
+
+    const stops = Array.from(document.querySelectorAll('.stop')).map(s => {
+      const t = s.querySelector('.stop-time').textContent.trim();
+      const desc = s.querySelector('.stop-desc').textContent.trim();
+      return (t || desc) ? `${t || '?'} — ${desc || '?'}` : null;
+    }).filter(Boolean);
+
+    let text = `【${title}】\n致：${to}\n时间：${time}\n地点：${place}\n约定：${activity}\n\n—— ${from}`;
+    if(stops.length){ text += `\n\n当天安排：\n` + stops.join('\n'); }
+    if(note) text += `\n\n${note}`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copyBtn');
+      const original = btn.textContent;
+      btn.textContent = '已复制 ✓';
+      setTimeout(() => btn.textContent = original, 1600);
+    });
+  });
+</script>
+
+</body>
+</html>
